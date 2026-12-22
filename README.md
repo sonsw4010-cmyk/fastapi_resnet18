@@ -1,5 +1,6 @@
 # FastAPI ResNet-18 동기·비동기 AI 서빙 및 성능 벤치마크
 
+[![CI](https://github.com/sonsw4010-cmyk/fastapi_resnet18/actions/workflows/ci.yml/badge.svg)](https://github.com/sonsw4010-cmyk/fastapi_resnet18/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-ResNet--18-EE4C2C?logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
