@@ -30,4 +30,6 @@ jobs:
             "pytest>=8,<10" \
             "python-dotenv>=1,<2"
       - name: Run API integration tests
-        run: pytest -v
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -v
