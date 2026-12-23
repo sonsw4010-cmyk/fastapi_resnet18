@@ -23,14 +23,14 @@
 | **모델 검증 정확도** | **76.69%** (Best Epoch 2) | `microsoft/resnet-18` Head-only Fine-tuning (Train 1,034 / Val 133) |
 | **기술 문서화 & 검증** | **보고서 8종 + `pytest` 자동화** | 아키텍처·API·DB·성능·오류 분석 및 실행 증빙 완비 |
 
-### 동기 vs 비동기 & 캐시 비교 (중앙값, 5회 반복)
+### 동기 vs 비동기 & 캐시 비교 (MISS 5회 중앙값 · HIT 1회 실측)
 
-| 경로 | 캐시 | HTTP 응답 (ms) | 순수 추론 (ms) | 전체 확인 시간 (ms) | 해석 |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **Sync** (`/vision/sync/`) | MISS | 210 | 87.4 | 210 | 요청 스레드가 추론 완료까지 대기 |
-| **Sync** (`/vision/sync/`) | HIT | **18** | `NULL` | **18** | Redis 캐시 적중, 모델 연산 완전 생략 |
-| **Async** (`/vision/async/`) | MISS | **40** (접수) | 87.4 | 1,200 | HTTP 202 즉시 반환 후 1초 폴링으로 완료 조회 |
-| **Async** (`/vision/async/`) | HIT | **39** (접수) | `NULL` | 1,040 | 접수 즉시 반환, 워커 캐시 적중 |
+| 경로 | 캐시 | 측정 횟수 | HTTP 응답 (ms) | 순수 추론 (ms) | 전체 확인 시간 (ms) | 해석 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Sync** (`/vision/sync/`) | MISS | 5회 중앙값 | 210 | 87.0 | 210 | 요청 스레드가 추론 완료까지 대기 |
+| **Sync** (`/vision/sync/`) | HIT | 1회 실측 | **18** | `NULL` | **18** | Redis 캐시 적중, 모델 연산 완전 생략 |
+| **Async** (`/vision/async/`) | MISS | 5회 중앙값 | **40** (접수) | 87.4 | 1,200 | HTTP 202 즉시 반환 후 1초 폴링으로 완료 조회 |
+| **Async** (`/vision/async/`) | HIT | 1회 실측 | **39** (접수) | `NULL` | 1,040 | 접수 즉시 반환, 워커 캐시 적중 |
 
 > **트레이드오프 해석:** 비동기 전환으로 모델 추론 자체가 빨라진 것이 아니라, 무거운 추론을 워커로 분리해 **HTTP 접수 응답을 80.95% 단축**했습니다. 반면 최종 결과 확인(1,200 ms)은 브라우저 1초 폴링 인터벌 때문에 동기보다 길어지므로, 저지연 단건 요청은 Sync + Cache, 대용량·동시 트래픽은 Async 큐 구조가 적합함을 실측으로 확인했습니다.
 
@@ -69,7 +69,7 @@
 | 03 | [API 명세서](reports/03_API_%EB%AA%85%EC%84%B8%EC%84%9C.md) | `/health`, `/vision/sync/`, `/vision/async/` 입출력 스펙 및 상태 코드 |
 | 04 | [DB 구조 및 작업 이력](reports/04_DB_%EA%B5%AC%EC%A1%B0_%EC%9E%91%EC%97%85%EC%9D%B4%EB%A0%A5.md) | PostgreSQL `image_jobs` 스키마 및 상태 전이(`queued → done/failed`) |
 | 05 | [AI 버튼 처리 흐름](reports/05_AI%EB%B2%84%ED%8A%BC_%EC%B2%98%EB%A6%AC%ED%9D%90%EB%A6%84.md) | 클라이언트 업로드 → 접수 → 폴링 → 결과 렌더링 시퀀스 |
-| 06 | [성능 비교 보고서](reports/06_%EC%84%B1%EB%8A%A5%EB%B9%84%EA%B5%90_%EB%B3%B4%EA%B3%A0%EC%84%9C.md) | Sync vs Async, MISS vs HIT 5회 반복 실측치 및 트레이드오프 분석 |
+| 06 | [성능 비교 보고서](reports/06_%EC%84%B1%EB%8A%A5%EB%B9%84%EA%B5%90_%EB%B3%B4%EA%B3%A0%EC%84%9C.md) | Sync vs Async, MISS 5회·HIT 1회 실측치 및 트레이드오프 분석 |
 | 07 | [기능 테스트 및 오류 분석](reports/07_%EA%B8%B0%EB%8A%A5%ED%85%8C%EC%8A%A4%ED%8A%B8_%EC%98%A4%EB%A5%98%EB%B6%84%EC%84%9D.md) | 손상 이미지, 미존재 job_id, 워커 중단 시 장애 대응 및 `pytest` 검증 |
 | 08 | [최종 기술 보고서](reports/08_%EC%B5%9C%EC%A2%85%EA%B8%B0%EC%88%A0%EB%B3%B4%EA%B3%A0%EC%84%9C.md) | 전체 아키텍처·성능·검증 결과 종합 요약 |
 
